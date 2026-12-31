@@ -1,4 +1,8 @@
 {
+  "functions": {
+    "api/gnews.ts": {},
+    "api/resolve-news.ts": {}
+  },
   "rewrites": [
     { "source": "/gnews", "destination": "/api/gnews" },
     { "source": "/gnews/:path*", "destination": "/api/gnews/:path*" },
