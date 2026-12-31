@@ -17,6 +17,12 @@
   --hero-line: #2d514c;
   --danger: #a8322a;
   --danger-soft: #fbeae8;
+  --warning: #8a5a00;
+  --warning-soft: #fbf1dc;
+  --motion-quick: 150ms;
+  --motion-enter: 260ms;
+  --motion-stagger: 20ms;
+  --ease-standard: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .dark {
@@ -36,6 +42,8 @@
   --hero-line: #2d4e49;
   --danger: #f29a8f;
   --danger-soft: #35201d;
+  --warning: #f2c46d;
+  --warning-soft: #3a2e18;
 }
 
 @theme inline {
@@ -54,6 +62,8 @@
   --color-hero-line: var(--hero-line);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
 }
 
 html {
@@ -79,8 +89,74 @@ button {
   accent-color: var(--accent);
 }
 
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes weather-drift {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes live-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  75%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+.live-ring {
+  opacity: 0;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   body {
-    transition: background-color 150ms ease, color 150ms ease;
+    transition:
+      background-color var(--motion-quick) ease,
+      color var(--motion-quick) ease;
+  }
+  .rise-in {
+    animation: rise-in var(--motion-enter) var(--ease-standard) both;
+  }
+  .weather-drift {
+    animation: weather-drift 4.5s ease-in-out infinite;
+  }
+  .live-ring {
+    animation: live-ping 2s var(--ease-standard) infinite;
+  }
+  .arrow-nudge {
+    transition: transform var(--motion-quick) var(--ease-standard);
+  }
+  .group:hover .arrow-nudge {
+    transform: translate(2px, -2px);
+  }
+  .icon-pop {
+    transition: transform var(--motion-quick) var(--ease-standard);
+  }
+  .group:hover .icon-pop {
+    transform: scale(1.1);
+  }
+  .theme-icon {
+    transition: transform var(--motion-quick) var(--ease-standard);
+  }
+  .group:hover .theme-icon {
+    transform: rotate(12deg);
   }
 }

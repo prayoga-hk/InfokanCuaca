@@ -1,6 +1,5 @@
 import type {
-  ForecastDay,
-  OpenMeteoDailyResponse,
+  HourlyResponse,
   OpenMeteoResponse,
   WeatherView,
 } from "../types/weather";
@@ -38,7 +37,6 @@ export const WEATHER_CODES: Record<number, { label: string; icon: string }> = {
 
 const UNKNOWN = { label: "Tidak diketahui", icon: "unknown" };
 const WIND_DIRS = ["U", "TL", "T", "TG", "S", "BD", "B", "BL"];
-const DAY_NAMES = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
 const TIMEZONE_LABELS: Record<string, string> = {
   "Asia/Jakarta": "WIB",
@@ -92,35 +90,24 @@ export function buildWeatherUrl(lat: number, lon: number): string {
   return `${BASE}?${params.toString()}`;
 }
 
-export function buildForecastUrl(lat: number, lon: number): string {
+export function buildHourlyUrl(lat: number, lon: number): string {
   const params = new URLSearchParams({
     latitude: String(lat),
     longitude: String(lon),
-    daily: "temperature_2m_max,temperature_2m_min,weathercode",
-    temperature_unit: "celsius",
+    hourly:
+      "temperature_2m,precipitation_probability,windspeed_10m,weathercode",
+    forecast_days: "7",
     timezone: "auto",
-    forecast_days: "5",
   });
   return `${BASE}?${params.toString()}`;
 }
 
-export function formatDayLabel(date: string): string {
-  const [y, m, d] = date.split("-").map(Number);
-  return DAY_NAMES[new Date(y, m - 1, d).getDay()];
+export async function fetchHourly(
+  lat: number,
+  lon: number,
+): Promise<HourlyResponse> {
+  const res = await fetch(buildHourlyUrl(lat, lon));
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return (await res.json()) as HourlyResponse;
 }
 
-export function toForecastDays(json: OpenMeteoDailyResponse): ForecastDay[] {
-  const unit = json.daily_units.temperature_2m_max || "°C";
-  return json.daily.time.map((date, i) => {
-    const code = WEATHER_CODES[json.daily.weathercode[i]] ?? UNKNOWN;
-    return {
-      date,
-      dayLabel: formatDayLabel(date),
-      tempMax: json.daily.temperature_2m_max[i],
-      tempMin: json.daily.temperature_2m_min[i],
-      tempUnit: unit,
-      condition: code.label,
-      icon: code.icon,
-    };
-  });
-}

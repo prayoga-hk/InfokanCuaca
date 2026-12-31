@@ -51,9 +51,15 @@ export function NewsList({ place }: { place: Place }) {
       )}
 
       {data && data.length > 0 && (
-        <ul className="mt-2 grid gap-x-8 sm:grid-cols-2 xl:grid-cols-3">
-          {data.map((item) => (
-            <li key={item.id} className="border-t border-line">
+        <ul className="mt-2 grid grid-cols-1 gap-x-8 sm:grid-cols-2 xl:grid-cols-3">
+          {data.map((item, index) => (
+            <li
+              key={item.id}
+              style={{
+                animationDelay: `calc(var(--motion-stagger) * ${Math.min(index, 8)})`,
+              }}
+              className="rise-in border-t border-line"
+            >
               <a
                 href={item.url}
                 target="_blank"
@@ -64,7 +70,7 @@ export function NewsList({ place }: { place: Place }) {
                   {item.title}
                 </h3>
                 <div className="flex items-center justify-between gap-3 text-xs text-muted">
-                  <span className="truncate">
+                  <span className="min-w-0 truncate">
                     {item.source}
                     {item.publishedAt
                       ? ` · ${formatRelative(item.publishedAt)}`
@@ -72,7 +78,7 @@ export function NewsList({ place }: { place: Place }) {
                   </span>
                   <span className="inline-flex shrink-0 items-center gap-1 font-medium text-accent">
                     Baca
-                    <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    <ExternalLink className="arrow-nudge h-3.5 w-3.5" strokeWidth={1.75} />
                   </span>
                 </div>
               </a>

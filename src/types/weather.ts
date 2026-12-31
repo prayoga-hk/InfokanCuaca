@@ -27,36 +27,6 @@ export interface OpenMeteoResponse {
   };
 }
 
-// Response forecast harian Open-Meteo
-export interface OpenMeteoDailyResponse {
-  latitude: number;
-  longitude: number;
-  timezone: string;
-  timezone_abbreviation: string;
-  daily_units: {
-    time: string;
-    temperature_2m_max: string;
-    temperature_2m_min: string;
-    weathercode: string;
-  };
-  daily: {
-    time: string[];
-    temperature_2m_max: number[];
-    temperature_2m_min: number[];
-    weathercode: number[];
-  };
-}
-
-export interface ForecastDay {
-  date: string;
-  dayLabel: string;
-  tempMax: number;
-  tempMin: number;
-  tempUnit: string;
-  condition: string;
-  icon: string;
-}
-
 // Bentuk data yang siap dipakai UI
 export interface WeatherView {
   temp: number;
@@ -69,6 +39,29 @@ export interface WeatherView {
   isDay: boolean;
   time: string; // sudah diformat, mis. "08.45"
   timezone: string;
+}
+
+// Response forecast per jam Open-Meteo (jadwal & peringatan)
+export interface HourlyResponse {
+  latitude: number;
+  longitude: number;
+  utc_offset_seconds: number;
+  timezone: string;
+  timezone_abbreviation: string;
+  hourly_units: {
+    time: string;
+    temperature_2m: string;
+    precipitation_probability: string;
+    windspeed_10m: string;
+    weathercode: string;
+  };
+  hourly: {
+    time: string[];
+    temperature_2m: number[];
+    precipitation_probability: number[];
+    windspeed_10m: number[];
+    weathercode: number[];
+  };
 }
 
 // Union weathercode WMO (opsional, untuk type-safety mapping)

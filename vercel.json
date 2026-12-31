@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    { "source": "/gnews", "destination": "/api/gnews" },
+    { "source": "/gnews/:path*", "destination": "/api/gnews/:path*" },
+    { "source": "/resolve-news", "destination": "/api/resolve-news" },
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
+  ]
+}

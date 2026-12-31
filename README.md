@@ -76,3 +76,22 @@ export default defineConfig([
 ])
 
 ```
+
+## Deploy ke Vercel
+
+1. Import repo di Vercel; framework Vite terdeteksi otomatis (`npm run build`, output `dist`).
+2. Tambahkan Environment Variable `VITE_GOOGLE_CLIENT_ID` untuk Production dan Preview.
+3. Tambahkan domain Vercel (mis. `infokancuaca.vercel.app`, tanpa trailing slash dan tanpa path) ke **Authorized JavaScript origins** OAuth Client di Google Cloud Console, lalu aktifkan **Google Calendar API**.
+4. Pastikan Vercel mendeteksi dua Serverless Functions: `api/gnews.ts` dan `api/resolve-news.ts`. Rewrite di `vercel.json` meneruskan `/gnews/*` dan `/resolve-news` ke fungsi tersebut, jadi URL frontend tidak berubah.
+5. Deploy. Cek `/gnews/rss?hl=id&gl=ID&ceid=ID:id` mengembalikan RSS, dan berita di halaman memuat artikel lokal.
+
+## Google Calendar (opsional)
+
+Fitur "Simpan ke Google Calendar" membutuhkan OAuth Client ID:
+
+1. Buat project di Google Cloud Console, aktifkan **Google Calendar API**.
+2. Buat **OAuth Client ID** (Web application), tambahkan `http://localhost:5173` dan domain produksi ke **Authorized JavaScript origins**.
+3. Salin `.env.example` menjadi `.env.local` dan isi `VITE_GOOGLE_CLIENT_ID`.
+4. Jalankan ulang `npm run dev`.
+
+Tanpa konfigurasi ini, fitur lain tetap berjalan normal; tombol Google Calendar akan menampilkan pesan bahwa client ID belum diatur.

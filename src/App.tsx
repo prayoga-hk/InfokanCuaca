@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { CloudSun, Moon, Sun } from "lucide-react";
+import { AlertManager } from "./components/AlertManager";
 import { CurrentWeather } from "./components/CurrentWeather";
-import { ForecastCard } from "./components/ForecastCard";
+import { HourlyForecast } from "./components/HourlyForecast";
 import { LocationPicker } from "./components/LocationPicker";
 import { NewsList } from "./components/NewsList";
+import { PlanManager } from "./components/PlanManager";
 import { useTheme } from "./hooks/useTheme";
 import { useUserLocation } from "./hooks/useUserLocation";
 import { COUNTRIES, DEFAULT_PLACE, type Place } from "./lib/locations";
@@ -39,7 +41,7 @@ export default function App() {
             </span>
             <div>
               <h1 className="font-serif text-xl font-medium tracking-tight text-ink">
-                PeramalCuaca
+                InfokanCuaca
               </h1>
               <p className="text-sm text-muted">Cuaca dan berita lokal</p>
             </div>
@@ -52,12 +54,12 @@ export default function App() {
                 ? "Aktifkan tema terang"
                 : "Aktifkan tema gelap"
             }
-            className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-surface px-3 text-sm font-medium text-ink transition-colors duration-150 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+            className="group inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-surface px-3 text-sm font-medium text-ink transition duration-150 hover:bg-raised active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
           >
             {theme === "dark" ? (
-              <Sun className="h-4 w-4" strokeWidth={1.75} />
+              <Sun className="theme-icon h-4 w-4" strokeWidth={1.75} />
             ) : (
-              <Moon className="h-4 w-4" strokeWidth={1.75} />
+              <Moon className="theme-icon h-4 w-4" strokeWidth={1.75} />
             )}
             <span className="hidden sm:inline">
               {theme === "dark" ? "Terang" : "Gelap"}
@@ -65,8 +67,22 @@ export default function App() {
           </button>
         </header>
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 xl:grid-cols-4">
-          <div className="lg:col-span-2 xl:col-span-3">
+        <div className="mb-4">
+          <LocationPicker
+            place={place}
+            auto={auto}
+            detecting={loc.loading}
+            error={loc.error}
+            onSelect={setManual}
+            onAuto={() => {
+              setManual(null);
+              loc.detect();
+            }}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="lg:col-span-2">
             <CurrentWeather
               key={`${place.lat},${place.lon}`}
               lat={place.lat}
@@ -74,27 +90,20 @@ export default function App() {
               city={`${place.city}, ${place.countryName}`}
             />
           </div>
-          <div className="lg:col-span-1">
-            <LocationPicker
-              place={place}
-              auto={auto}
-              detecting={loc.loading}
-              error={loc.error}
-              onSelect={setManual}
-              onAuto={() => {
-                setManual(null);
-                loc.detect();
-              }}
-            />
-          </div>
-          <div className="lg:col-span-3 xl:col-span-4">
-            <ForecastCard
+          <div className="lg:col-span-2">
+            <HourlyForecast
               key={`${place.lat},${place.lon}`}
               lat={place.lat}
               lon={place.lon}
             />
           </div>
-          <div className="lg:col-span-3 xl:col-span-4">
+          <div>
+            <PlanManager place={place} />
+          </div>
+          <div>
+            <AlertManager place={place} />
+          </div>
+          <div className="lg:col-span-2">
             <NewsList place={place} />
           </div>
         </div>

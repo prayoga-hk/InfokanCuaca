@@ -18,6 +18,20 @@ export interface Place {
   lon: number;
 }
 
+export interface LocationValue {
+  location: string;
+  lat: number;
+  lon: number;
+}
+
+export function toLocationValue(place: Place): LocationValue {
+  return {
+    location: `${place.city}, ${place.countryName}`,
+    lat: place.lat,
+    lon: place.lon,
+  };
+}
+
 export const COUNTRIES: Country[] = [
   {
     code: "ID",
