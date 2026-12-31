@@ -11,7 +11,13 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
   res.setHeader('Access-Control-Allow-Origin', '*')
   const url = new URL(req.url ?? '/', 'http://localhost')
-  const path = url.pathname.replace(/^\/(?:api\/)?gnews/, '')
+  // Rewrite Vercel mengirim subpath lewat query `path`; dukung juga path langsung untuk lokal.
+  const rawPath =
+    url.searchParams.get('path') ??
+    url.pathname.replace(/^\/(?:api\/)?gnews/, '')
+  const path = rawPath.startsWith('/') ? rawPath : `/${rawPath}`
+  url.searchParams.delete('path')
+  const query = url.searchParams.toString()
   if (!path.startsWith('/rss')) {
     res.statusCode = 404
     res.end('Not found')
@@ -19,13 +25,16 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   }
 
   try {
-    const upstream = await fetch(`https://news.google.com${path}${url.search}`, {
-      redirect: 'follow',
-      headers: {
-        'User-Agent': 'Mozilla/5.0',
-        Accept: 'application/rss+xml, application/xml, text/xml',
+    const upstream = await fetch(
+      `https://news.google.com${path}${query ? `?${query}` : ''}`,
+      {
+        redirect: 'follow',
+        headers: {
+          'User-Agent': 'Mozilla/5.0',
+          Accept: 'application/rss+xml, application/xml, text/xml',
+        },
       },
-    })
+    )
     const body = await upstream.text()
     res.statusCode = upstream.status
     res.setHeader(
