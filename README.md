@@ -80,10 +80,30 @@ export default defineConfig([
 ## Deploy ke Vercel
 
 1. Import repo di Vercel; framework Vite terdeteksi otomatis (`npm run build`, output `dist`).
-2. Tambahkan Environment Variable `VITE_GOOGLE_CLIENT_ID` untuk Production dan Preview.
+2. Tambahkan Environment Variable `VITE_GOOGLE_CLIENT_ID`, `DATABASE_URL`, dan `SESSION_SECRET` untuk Production dan Preview. `DATABASE_URL` dan `SESSION_SECRET` hanya server-side (tanpa prefix `VITE_`).
 3. Tambahkan domain Vercel (mis. `infokancuaca.vercel.app`, tanpa trailing slash dan tanpa path) ke **Authorized JavaScript origins** OAuth Client di Google Cloud Console, lalu aktifkan **Google Calendar API**.
-4. Pastikan Vercel mendeteksi dua Serverless Functions: `api/gnews.ts` dan `api/resolve-news.ts`. Rewrite di `vercel.json` meneruskan `/gnews/*` dan `/resolve-news` ke fungsi tersebut, jadi URL frontend tidak berubah.
+4. Pastikan Vercel mendeteksi tiga Serverless Functions: `api/gnews.ts`, `api/resolve-news.ts`, dan `api/db.ts`.
 5. Deploy. Cek `/gnews/rss?hl=id&gl=ID&ceid=ID:id` mengembalikan RSS, dan berita di halaman memuat artikel lokal.
+
+## Database Neon (opsional)
+
+Tanpa konfigurasi ini, jadwal dan peringatan tetap disimpan di `localStorage`. Jika dikonfigurasi, pengguna yang masuk dengan Google dapat menyinkronkan data ke Neon melalui `api/db.ts`.
+
+1. Buat project di [Neon](https://neon.tech), lalu salin connection string PostgreSQL ke `DATABASE_URL`.
+2. Jalankan isi `neon/schema.sql` di SQL Editor Neon untuk membuat tabel `plans` dan `alerts`.
+3. Buat secret acak untuk sesi, misalnya:
+   ```bash
+   openssl rand -hex 32
+   ```
+4. Isi `.env.local`:
+   ```env
+   VITE_GOOGLE_CLIENT_ID=...
+   DATABASE_URL=postgresql://...
+   SESSION_SECRET=...
+   ```
+5. Jalankan ulang `npm run dev`. Tombol **Sign in with Google** muncul di header untuk sinkronisasi; login aplikasi ini memakai OAuth Client ID yang sama dengan Google Calendar.
+
+Saat pengguna masuk pertama kali dan database akunnya masih kosong, jadwal/peringatan yang ada di `localStorage` browser tersebut dipindahkan ke database.
 
 ## Google Calendar (opsional)
 

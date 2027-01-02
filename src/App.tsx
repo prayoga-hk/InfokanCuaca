@@ -7,11 +7,13 @@ import { LegalPage } from "./components/LegalPage";
 import { LocationPicker } from "./components/LocationPicker";
 import { NewsList } from "./components/NewsList";
 import { PlanManager } from "./components/PlanManager";
+import { GoogleSignInButton } from "./components/GoogleSignInButton";
+import { useNeonAuth } from "./hooks/useNeonAuth";
 import { useTheme } from "./hooks/useTheme";
 import { useUserLocation } from "./hooks/useUserLocation";
 import { COUNTRIES, DEFAULT_PLACE, type Place } from "./lib/locations";
 
-function HomePage() {
+function HomePage({ token }: { token: string | null }) {
   const loc = useUserLocation();
   const [manual, setManual] = useState<Place | null>(null);
 
@@ -64,10 +66,10 @@ function HomePage() {
           />
         </div>
         <div>
-          <PlanManager place={place} />
+          <PlanManager place={place} token={token} />
         </div>
         <div>
-          <AlertManager place={place} />
+          <AlertManager place={place} token={token} />
         </div>
         <div className="lg:col-span-2">
           <NewsList place={place} />
@@ -101,6 +103,7 @@ function Footer() {
 
 export default function App() {
   const { theme, toggle } = useTheme();
+  const auth = useNeonAuth();
   const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
   const legal =
     pathname === "/privacy"
@@ -127,28 +130,60 @@ export default function App() {
               <p className="text-sm text-muted">Cuaca dan berita lokal</p>
             </div>
           </a>
-          <button
-            type="button"
-            onClick={toggle}
-            aria-label={
-              theme === "dark"
-                ? "Aktifkan tema terang"
-                : "Aktifkan tema gelap"
-            }
-            className="group inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-surface px-3 text-sm font-medium text-ink transition duration-150 hover:bg-raised active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
-          >
-            {theme === "dark" ? (
-              <Sun className="theme-icon h-4 w-4" strokeWidth={1.75} />
-            ) : (
-              <Moon className="theme-icon h-4 w-4" strokeWidth={1.75} />
+          <div className="flex items-center gap-2">
+            {auth.configured && !auth.user && (
+              <GoogleSignInButton
+                onCredential={(credential) =>
+                  void auth.signInWithGoogle(credential)
+                }
+              />
             )}
-            <span className="hidden sm:inline">
-              {theme === "dark" ? "Terang" : "Gelap"}
-            </span>
-          </button>
+            {auth.user && (
+              <button
+                type="button"
+                onClick={auth.signOut}
+                title={auth.user.email ?? undefined}
+                className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-surface px-3 text-sm font-medium text-ink transition duration-150 hover:bg-raised active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+              >
+                Keluar akun
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={toggle}
+              aria-label={
+                theme === "dark"
+                  ? "Aktifkan tema terang"
+                  : "Aktifkan tema gelap"
+              }
+              className="group inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-surface px-3 text-sm font-medium text-ink transition duration-150 hover:bg-raised active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+            >
+              {theme === "dark" ? (
+                <Sun className="theme-icon h-4 w-4" strokeWidth={1.75} />
+              ) : (
+                <Moon className="theme-icon h-4 w-4" strokeWidth={1.75} />
+              )}
+              <span className="hidden sm:inline">
+                {theme === "dark" ? "Terang" : "Gelap"}
+              </span>
+            </button>
+          </div>
         </header>
 
-        {legal ? <LegalPage kind={legal} /> : <HomePage />}
+        {auth.error && (
+          <p
+            role="alert"
+            className="mb-4 rounded-xl border border-line bg-danger-soft p-3 text-sm text-danger"
+          >
+            {auth.error}
+          </p>
+        )}
+
+        {legal ? (
+          <LegalPage kind={legal} />
+        ) : (
+          <HomePage token={auth.token} />
+        )}
 
         <Footer />
       </div>

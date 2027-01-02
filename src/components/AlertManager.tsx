@@ -42,8 +42,14 @@ function validateAlert(
   return null;
 }
 
-export function AlertManager({ place }: { place: Place }) {
-  const [rules, setRules] = useState<AlertRule[]>(loadAlerts);
+export function AlertManager({
+  place,
+  token,
+}: {
+  place: Place;
+  token: string | null;
+}) {
+  const [rules, setRules] = useState<AlertRule[]>([]);
   const [label, setLabel] = useState("");
   const [metric, setMetric] = useState<AlertMetric>("rain");
   const [thresholdInput, setThresholdInput] = useState(DEFAULT_THRESHOLD.rain);
@@ -51,12 +57,30 @@ export function AlertManager({ place }: { place: Place }) {
     null,
   );
   const [formError, setFormError] = useState<string | null>(null);
+  const [rulesError, setRulesError] = useState<string | null>(null);
   const [result, setResult] = useState<{
     key: string;
     matches: AlertMatch[];
     errors: string[];
   } | null>(null);
   const notified = useRef(new Set<string>());
+
+  useEffect(() => {
+    let cancelled = false;
+    loadAlerts(token)
+      .then((data) => {
+        if (cancelled) return;
+        setRules(data);
+        setRulesError(null);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setRulesError(err instanceof Error ? err.message : String(err));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
 
   const requestKey = JSON.stringify(
     rules
@@ -111,7 +135,7 @@ export function AlertManager({ place }: { place: Place }) {
 
   const location = locationOverride ?? toLocationValue(place);
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const threshold = Number(thresholdInput);
     const invalid =
@@ -123,14 +147,17 @@ export function AlertManager({ place }: { place: Place }) {
       return;
     }
     try {
-      const rule = addAlert({
-        label: label.trim(),
-        metric,
-        threshold,
-        location: location.location,
-        lat: location.lat,
-        lon: location.lon,
-      });
+      const rule = await addAlert(
+        {
+          label: label.trim(),
+          metric,
+          threshold,
+          location: location.location,
+          lat: location.lat,
+          lon: location.lon,
+        },
+        token,
+      );
       setRules((prev) => [...prev, rule]);
       setLabel("");
       setThresholdInput(DEFAULT_THRESHOLD[metric]);
@@ -150,9 +177,9 @@ export function AlertManager({ place }: { place: Place }) {
     }
   };
 
-  const handleToggle = (id: string) => {
+  const handleToggle = async (id: string, enabled: boolean) => {
     try {
-      setRules(toggleAlert(id));
+      setRules(await toggleAlert(id, enabled, token));
       setFormError(null);
     } catch (err) {
       setFormError(
@@ -161,9 +188,9 @@ export function AlertManager({ place }: { place: Place }) {
     }
   };
 
-  const handleRemove = (id: string) => {
+  const handleRemove = async (id: string) => {
     try {
-      setRules(removeAlert(id));
+      setRules(await removeAlert(id, token));
       setFormError(null);
     } catch (err) {
       setFormError(
@@ -283,7 +310,11 @@ export function AlertManager({ place }: { place: Place }) {
 
       <div className="mt-6">
         <h3 className="text-sm font-medium text-ink">Aturan tersimpan</h3>
-        {rules.length === 0 ? (
+        {rulesError ? (
+          <p role="alert" className="mt-2 text-sm text-danger">
+            Gagal memuat aturan: {rulesError}
+          </p>
+        ) : rules.length === 0 ? (
           <p className="mt-2 text-sm text-muted">
             Belum ada aturan peringatan.
           </p>
@@ -304,7 +335,7 @@ export function AlertManager({ place }: { place: Place }) {
                     <input
                       type="checkbox"
                       checked={rule.enabled}
-                      onChange={() => handleToggle(rule.id)}
+                      onChange={() => handleToggle(rule.id, !rule.enabled)}
                       aria-label={`Aktifkan aturan ${rule.label}`}
                       className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
                     />

@@ -18,10 +18,24 @@ function fmt(value: number): string {
   return String(Number(value.toFixed(1)));
 }
 
+function isMidnightCrossing(plan: Plan): boolean {
+  return plan.endTime < plan.startTime;
+}
+
+function addDays(dateStr: string, days: number): string {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const date = new Date(y, m - 1, d);
+  date.setDate(date.getDate() + days);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 export function assessPlan(plan: Plan, hourly: HourlyResponse): PlanRisk {
   // shortcut: waktu jadwal dibandingkan langsung dengan waktu lokal lokasi tanpa konversi zona waktu; upgrade jika jadwal lintas zona waktu jadi kebutuhan.
+  const crossing = isMidnightCrossing(plan);
+  const endDate = crossing ? addDays(plan.date, 1) : plan.date;
   const startHour = `${plan.date}T${plan.startTime.slice(0, 2)}:00`;
-  const endHour = `${plan.date}T${plan.endTime.slice(0, 2)}:00`;
+  const endHour = `${endDate}T${plan.endTime.slice(0, 2)}:00`;
   const endOnHour = plan.endTime.slice(3, 5) === "00";
 
   const slots: number[] = [];

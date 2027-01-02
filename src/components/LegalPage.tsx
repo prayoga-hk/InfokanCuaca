@@ -35,9 +35,16 @@ const CONTENT: Record<"privacy" | "terms", LegalContent> = {
         ],
       },
       {
+        heading: "Data akun dan database",
+        body: [
+          "Jika Anda masuk dengan Google, jadwal kegiatan dan aturan peringatan disimpan di database Neon yang terhubung dengan akun Google Anda agar dapat diakses lintas perangkat.",
+          "Data hanya dapat diakses melalui API InfokanCuaca yang memverifikasi sesi login Anda. Anda dapat keluar kapan saja atau menghapus data di dalam aplikasi.",
+        ],
+      },
+      {
         heading: "Data di perangkat Anda",
         body: [
-          "Jadwal kegiatan, aturan peringatan, dan preferensi tema disimpan di localStorage browser Anda. Data ini tetap di perangkat Anda dan tidak dikirim ke backend InfokanCuaca.",
+          "Jika Anda tidak masuk, jadwal kegiatan, aturan peringatan, dan preferensi tema disimpan di localStorage browser Anda. Preferensi tema selalu disimpan di localStorage.",
           "Anda dapat menghapusnya kapan saja dengan menghapus data situs di browser atau menghapus item di dalam aplikasi.",
         ],
       },
@@ -49,9 +56,9 @@ const CONTENT: Record<"privacy" | "terms", LegalContent> = {
         ],
       },
       {
-        heading: "Tidak ada penyimpanan di server",
+        heading: "Pihak ketiga",
         body: [
-          "InfokanCuaca tidak memiliki backend basis data dan tidak mengumpulkan data pribadi untuk disimpan. Layanan pihak ketiga seperti Open-Meteo, Google News, ipwho.is, get.geojs.io, dan Google Calendar tunduk pada kebijakan privasi masing-masing.",
+          "InfokanCuaca menggunakan login Google dan database Neon untuk autentikasi serta penyimpanan data akun. Layanan pihak ketiga seperti Open-Meteo, Google News, ipwho.is, get.geojs.io, Neon, dan Google Calendar tunduk pada kebijakan privasi masing-masing.",
         ],
       },
     ],

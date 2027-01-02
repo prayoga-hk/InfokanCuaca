@@ -1,5 +1,13 @@
 import type { Plan, PlanRisk } from "../types/plan";
 
+function addDays(dateStr: string, days: number): string {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const date = new Date(y, m - 1, d);
+  date.setDate(date.getDate() + days);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 export const TOKEN_EXPIRED_MESSAGE =
   "Token Google kedaluwarsa. Silakan masuk lagi.";
 
@@ -34,6 +42,9 @@ export function buildCalendarEvent(
   }
   description.push("", "Dibuat dari InfokanCuaca");
 
+  const endDate =
+    plan.endTime < plan.startTime ? addDays(plan.date, 1) : plan.date;
+
   return {
     summary: plan.title,
     location: plan.location,
@@ -43,7 +54,7 @@ export function buildCalendarEvent(
       timeZone: "Asia/Jakarta",
     },
     end: {
-      dateTime: `${plan.date}T${plan.endTime}:00`,
+      dateTime: `${endDate}T${plan.endTime}:00`,
       timeZone: "Asia/Jakarta",
     },
     reminders: {

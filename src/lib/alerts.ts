@@ -1,3 +1,4 @@
+import { dbRequest } from "./db";
 import type { AlertMetric, AlertRule } from "../types/alert";
 
 const STORAGE_KEY = "peramalcuaca.alerts";
@@ -16,7 +17,7 @@ export const ALERT_METRIC_ORDER: AlertMetric[] = [
   "wind",
 ];
 
-export function loadAlerts(): AlertRule[] {
+function loadLocalAlerts(): AlertRule[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
@@ -27,30 +28,103 @@ export function loadAlerts(): AlertRule[] {
   }
 }
 
-export function saveAlerts(alerts: AlertRule[]): void {
+function saveLocalAlerts(alerts: AlertRule[]): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(alerts));
 }
 
-export function addAlert(input: Omit<AlertRule, "id" | "enabled">): AlertRule {
-  const alert: AlertRule = {
-    ...input,
-    id: crypto.randomUUID(),
-    enabled: true,
-  };
-  saveAlerts([...loadAlerts(), alert]);
+export async function addAlert(
+  input: Omit<AlertRule, "id" | "enabled">,
+  token: string | null,
+): Promise<AlertRule> {
+  if (!token) {
+    const alert: AlertRule = {
+      ...input,
+      id: crypto.randomUUID(),
+      enabled: true,
+    };
+    saveLocalAlerts([...loadLocalAlerts(), alert]);
+    return alert;
+  }
+  const { alert } = await dbRequest<{ alert: AlertRule }>(
+    { action: "alerts:add", alert: input },
+    token,
+  );
   return alert;
 }
 
-export function removeAlert(id: string): AlertRule[] {
-  const next = loadAlerts().filter((alert) => alert.id !== id);
-  saveAlerts(next);
-  return next;
+export async function loadAlerts(token: string | null): Promise<AlertRule[]> {
+  if (!token) return loadLocalAlerts();
+  const { alerts } = await dbRequest<{ alerts: AlertRule[] }>(
+    { action: "alerts:list" },
+    token,
+  );
+  if (alerts.length === 0) {
+    const local = loadLocalAlerts();
+    if (local.length > 0) {
+      const migrated: AlertRule[] = [];
+      for (const alert of local) {
+        const { alert: saved } = await dbRequest<{ alert: AlertRule }>(
+          {
+            action: "alerts:add",
+            alert: {
+              label: alert.label,
+              metric: alert.metric,
+              threshold: alert.threshold,
+              location: alert.location,
+              lat: alert.lat,
+              lon: alert.lon,
+            },
+          },
+          token,
+        );
+        migrated.push({ ...saved, enabled: alert.enabled });
+        if (!alert.enabled) {
+          await dbRequest(
+            { action: "alerts:toggle", id: saved.id, enabled: false },
+            token,
+          );
+        }
+      }
+      saveLocalAlerts([]);
+      return migrated;
+    }
+  }
+  return alerts;
 }
 
-export function toggleAlert(id: string): AlertRule[] {
-  const next = loadAlerts().map((alert) =>
-    alert.id === id ? { ...alert, enabled: !alert.enabled } : alert,
+export async function removeAlert(
+  id: string,
+  token: string | null,
+): Promise<AlertRule[]> {
+  if (!token) {
+    const next = loadLocalAlerts().filter((alert) => alert.id !== id);
+    saveLocalAlerts(next);
+    return next;
+  }
+  await dbRequest({ action: "alerts:remove", id }, token);
+  const { alerts } = await dbRequest<{ alerts: AlertRule[] }>(
+    { action: "alerts:list" },
+    token,
   );
-  saveAlerts(next);
-  return next;
+  return alerts;
+}
+
+export async function toggleAlert(
+  id: string,
+  enabled: boolean,
+  token: string | null,
+): Promise<AlertRule[]> {
+  if (!token) {
+    const next = loadLocalAlerts().map((alert) =>
+      alert.id === id ? { ...alert, enabled } : alert,
+    );
+    saveLocalAlerts(next);
+    return next;
+  }
+  await dbRequest({ action: "alerts:toggle", id, enabled }, token);
+  const { alerts } = await dbRequest<{ alerts: AlertRule[] }>(
+    { action: "alerts:list" },
+    token,
+  );
+  return alerts;
 }

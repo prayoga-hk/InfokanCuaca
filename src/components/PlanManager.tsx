@@ -60,16 +60,34 @@ function initialForm(): PlanForm {
   };
 }
 
+const TIME_24H_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
 function validatePlan(form: PlanForm): string | null {
   if (!form.title.trim()) return "Judul wajib diisi.";
   if (!form.date) return "Tanggal wajib diisi.";
   if (!form.startTime || !form.endTime) {
     return "Jam mulai dan jam selesai wajib diisi.";
   }
-  if (form.endTime <= form.startTime) {
+  if (
+    !TIME_24H_PATTERN.test(form.startTime) ||
+    !TIME_24H_PATTERN.test(form.endTime)
+  ) {
+    return "Format jam harus HH:MM (24 jam), contoh 23:00.";
+  }
+  if (form.startTime === form.endTime) {
     return "Jam selesai harus setelah jam mulai.";
   }
   return null;
+}
+
+function isMidnightCrossing(plan: Pick<Plan, "startTime" | "endTime">): boolean {
+  return plan.endTime < plan.startTime;
+}
+
+function formatTimeRange(plan: Pick<Plan, "startTime" | "endTime">): string {
+  return isMidnightCrossing(plan)
+    ? `${plan.startTime}–${plan.endTime} (+1 hari)`
+    : `${plan.startTime}–${plan.endTime}`;
 }
 
 function formatPlanDate(date: string): string {
@@ -83,15 +101,39 @@ function formatPlanDate(date: string): string {
   });
 }
 
-export function PlanManager({ place }: { place: Place }) {
+export function PlanManager({
+  place,
+  token,
+}: {
+  place: Place;
+  token: string | null;
+}) {
   const auth = useGoogleAuth();
-  const [plans, setPlans] = useState<Plan[]>(loadPlans);
+  const [plans, setPlans] = useState<Plan[]>([]);
   const [form, setForm] = useState<PlanForm>(initialForm);
   const [formError, setFormError] = useState<string | null>(null);
   const [calendarError, setCalendarError] = useState<string | null>(null);
   const [createdLink, setCreatedLink] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [hourly, setHourly] = useState<Record<string, HourlyEntry>>({});
+  const [plansError, setPlansError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadPlans(token)
+      .then((data) => {
+        if (cancelled) return;
+        setPlans(data);
+        setPlansError(null);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setPlansError(err instanceof Error ? err.message : String(err));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
 
   useEffect(() => {
     let cancelled = false;
@@ -123,7 +165,7 @@ export function PlanManager({ place }: { place: Place }) {
     };
   }, [plans]);
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const invalid = validatePlan(form);
     if (invalid) {
@@ -132,16 +174,19 @@ export function PlanManager({ place }: { place: Place }) {
     }
     const location = form.location ?? toLocationValue(place);
     try {
-      const plan = addPlan({
-        title: form.title.trim(),
-        date: form.date,
-        startTime: form.startTime,
-        endTime: form.endTime,
-        location: location.location,
-        lat: location.lat,
-        lon: location.lon,
-        category: form.category,
-      });
+      const plan = await addPlan(
+        {
+          title: form.title.trim(),
+          date: form.date,
+          startTime: form.startTime,
+          endTime: form.endTime,
+          location: location.location,
+          lat: location.lat,
+          lon: location.lon,
+          category: form.category,
+        },
+        token,
+      );
       setPlans((prev) => [...prev, plan]);
       setForm((prev) => ({ ...prev, title: "" }));
       setFormError(null);
@@ -152,9 +197,9 @@ export function PlanManager({ place }: { place: Place }) {
     }
   };
 
-  const handleRemove = (id: string) => {
+  const handleRemove = async (id: string) => {
     try {
-      setPlans(removePlan(id));
+      setPlans(await removePlan(id, token));
       setFormError(null);
     } catch (err) {
       setFormError(
@@ -292,11 +337,15 @@ export function PlanManager({ place }: { place: Place }) {
         <label className="block text-xs font-medium text-muted">
           Jam mulai
           <input
-            type="time"
+            type="text"
             value={form.startTime}
             onChange={(e) =>
               setForm((f) => ({ ...f, startTime: e.target.value }))
             }
+            placeholder="HH:MM"
+            inputMode="numeric"
+            maxLength={5}
+            pattern="([01]\d|2[0-3]):[0-5]\d"
             className={INPUT_CLASS}
           />
         </label>
@@ -304,11 +353,15 @@ export function PlanManager({ place }: { place: Place }) {
         <label className="block text-xs font-medium text-muted">
           Jam selesai
           <input
-            type="time"
+            type="text"
             value={form.endTime}
             onChange={(e) =>
               setForm((f) => ({ ...f, endTime: e.target.value }))
             }
+            placeholder="HH:MM"
+            inputMode="numeric"
+            maxLength={5}
+            pattern="([01]\d|2[0-3]):[0-5]\d"
             className={INPUT_CLASS}
           />
         </label>
@@ -337,7 +390,11 @@ export function PlanManager({ place }: { place: Place }) {
 
       <div className="mt-6">
         <h3 className="text-sm font-medium text-ink">Daftar jadwal</h3>
-        {ordered.length === 0 ? (
+        {plansError ? (
+          <p role="alert" className="mt-2 text-sm text-danger">
+            Gagal memuat jadwal: {plansError}
+          </p>
+        ) : ordered.length === 0 ? (
           <p className="mt-2 text-sm text-muted">
             Belum ada jadwal. Tambahkan kegiatan untuk melihat penilaian risiko
             cuaca.
@@ -363,8 +420,7 @@ export function PlanManager({ place }: { place: Place }) {
                       </h4>
                       <p className="mt-1 text-xs text-muted">
                         {formatPlanDate(plan.date)} ·{" "}
-                        {plan.startTime.replace(":", ".")}–
-                        {plan.endTime.replace(":", ".")} · {plan.location} ·{" "}
+                        {formatTimeRange(plan)} · {plan.location} ·{" "}
                         {plan.category === "outdoor"
                           ? "Luar ruangan"
                           : "Dalam ruangan"}
