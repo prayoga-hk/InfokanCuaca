@@ -170,13 +170,10 @@ export function PlanManager({ place }: { place: Place }) {
     const entry = hourly[`${plan.lat},${plan.lon}`];
     const risk = entry?.data ? assessPlan(plan, entry.data) : null;
     try {
-      let token = auth.token;
+      let token = await auth.getAccessToken();
       if (!token) {
-        token = await auth.signIn();
-        if (!token) {
-          setCalendarError("Login Google dibatalkan. Jadwal tetap tersimpan.");
-          return;
-        }
+        setCalendarError("Login Google dibatalkan. Jadwal tetap tersimpan.");
+        return;
       }
 
       let link: string;
@@ -186,8 +183,7 @@ export function PlanManager({ place }: { place: Place }) {
         if (!(err instanceof Error) || err.message !== TOKEN_EXPIRED_MESSAGE) {
           throw err;
         }
-        auth.signOut();
-        token = await auth.signIn();
+        token = await auth.getAccessToken(true);
         if (!token) {
           setCalendarError("Login Google dibatalkan. Jadwal tetap tersimpan.");
           return;
