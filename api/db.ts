@@ -342,8 +342,18 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         throw new HttpError(400, 'Action tidak dikenal.')
     }
   } catch (err) {
-    const status = err instanceof HttpError ? err.status : 500
-    const message = err instanceof Error ? err.message : 'Terjadi kesalahan.'
-    send(res, status, { error: status === 500 ? 'Terjadi kesalahan server.' : message })
+    if (err instanceof HttpError) {
+      send(res, err.status, { error: err.message })
+      return
+    }
+    console.error('[api/db]', err)
+    const raw = err instanceof Error ? err.message : ''
+    const hint =
+      /relation .* does not exist/i.test(raw)
+        ? 'Tabel database belum dibuat. Jalankan neon/schema.sql di Neon.'
+        : /password authentication failed|ENOTFOUND|ECONNREFUSED|getaddrinfo/i.test(raw)
+          ? 'Koneksi database Neon gagal. Periksa DATABASE_URL.'
+          : 'Terjadi kesalahan server.'
+    send(res, 500, { error: hint })
   }
 }

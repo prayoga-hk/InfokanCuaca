@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { loginWithGoogle, type DbUser } from "../lib/db";
 
 const SESSION_KEY = "infokancuaca.session";
@@ -12,9 +12,10 @@ export interface Session {
 function tokenExpired(token: string): boolean {
   try {
     const body = token.split(".")[0];
-    const payload = JSON.parse(atob(body.replace(/-/g, "+").replace(/_/g, "/"))) as {
-      exp?: number;
-    };
+    const padded =
+      body.replace(/-/g, "+").replace(/_/g, "/") +
+      "=".repeat((4 - (body.length % 4)) % 4);
+    const payload = JSON.parse(atob(padded)) as { exp?: number };
     return !payload.exp || payload.exp * 1000 < Date.now();
   } catch {
     return true;
@@ -48,6 +49,18 @@ function saveSession(session: Session | null) {
 export function useNeonAuth() {
   const [session, setSession] = useState<Session | null>(readSession);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onExpired = () => {
+      saveSession(null);
+      setSession(null);
+      setError("Sesi berakhir. Silakan masuk lagi.");
+    };
+    window.addEventListener("infokancuaca:auth-expired", onExpired);
+    return () => {
+      window.removeEventListener("infokancuaca:auth-expired", onExpired);
+    };
+  }, []);
 
   const signInWithGoogle = async (credential: string) => {
     setError(null);

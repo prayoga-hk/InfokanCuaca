@@ -35,6 +35,9 @@ async function callDb<T>(
       data && typeof data === "object" && "error" in data
         ? String((data as { error: unknown }).error)
         : `HTTP ${res.status}`;
+    if (res.status === 401 && token) {
+      window.dispatchEvent(new Event("infokancuaca:auth-expired"));
+    }
     throw new DbApiError(res.status, message);
   }
   return data as T;
